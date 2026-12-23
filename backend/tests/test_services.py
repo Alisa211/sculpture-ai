@@ -1,6 +1,5 @@
 import pytest
 from app.services.style_dna_service import StyleDNAService
-from app.services.rag_service import RAGService
 from app.services.critique_service import CritiqueService
 
 @pytest.mark.asyncio
@@ -13,15 +12,6 @@ async def test_style_dna_caching():
     
     similar = await service.search_similar_styles("A modern style")
     assert len(similar) > 0
-
-@pytest.mark.asyncio
-async def test_rag_caching():
-    service = RAGService()
-    result = await service.ingest_document("Source 1", "This is some test text")
-    assert "id" in result
-    
-    context = await service.retrieve_context("Test query")
-    assert len(context) > 0
 
 @pytest.mark.asyncio
 async def test_critique_caching():

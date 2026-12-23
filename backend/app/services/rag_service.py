@@ -1,17 +1,27 @@
-from sqlalchemy.ext.asyncio import AsyncSession
-from typing import List, Dict, Any
+from __future__ import annotations
 
-from app.integrations.embeddings.client import EmbeddingsClient
+from typing import TYPE_CHECKING, List, Dict, Any
+
+if TYPE_CHECKING:
+    from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.integrations.embeddings.utils import build_embedding_text_from_vision
-from app.repositories.kb_repo import KnowledgeBaseRepository
 
 class RAGService:
     """Service to handle Retrieval-Augmented Generation context building."""
     
-    def __init__(self, db: AsyncSession):
+    def __init__(self, db: AsyncSession, *, embeddings_client=None, kb_repo=None):
         self.db = db
-        self.embeddings_client = EmbeddingsClient()
-        self.kb_repo = KnowledgeBaseRepository(db)
+        if embeddings_client is None:
+            from app.integrations.embeddings.client import EmbeddingsClient
+
+            embeddings_client = EmbeddingsClient()
+        if kb_repo is None:
+            from app.repositories.kb_repo import KnowledgeBaseRepository
+
+            kb_repo = KnowledgeBaseRepository(db)
+        self.embeddings_client = embeddings_client
+        self.kb_repo = kb_repo
 
     async def find_similar_sculptures_from_vision(self, vision_result: Any) -> List[Dict[str, Any]]:
         """

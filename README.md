@@ -1,73 +1,34 @@
-# React + TypeScript + Vite
+# Sculpture AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A full-stack prototype for developing sculpture concepts, exploring styles and collecting critiques. The React and TypeScript interface talks to a FastAPI backend. The backend coordinates jobs and can report progress over WebSockets.
 
-Currently, two official plugins are available:
+## How a job moves through the application
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. The client starts a workflow through `POST /pipeline/run`.
+2. It can check progress at `GET /pipeline/jobs/{run_id}` or listen on the `/pipeline/ws/{run_id}` WebSocket.
+3. The client can pause or resume a run through `POST /pipeline/{run_id}/pause` and `POST /pipeline/{run_id}/resume`.
 
-## React Compiler
+These routes are relative to the API prefix. See the [router](backend/app/api/router.py) and [workflow handlers](backend/app/api/v1/pipeline.py).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Try the retrieval tests first
 
-## Expanding the ESLint configuration
+With Python 3.11 or newer, start at the repository root. These tests use the standard library and fake dependencies. They do not contact a model provider or database.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+cd backend
+python -m unittest discover -s tests -p "test_retrieval.py" -v
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The tests cover missing matches, retrieval limits, result formatting, ordering, optional vision fields and provider timeouts. They do not measure retrieval quality.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Local development
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+- **Frontend** — In `frontend/`, use Node.js 22.12+ and run `npm ci`, then `npm run dev`. Run `npm run build` to check the TypeScript build.
+- **Backend** — From `backend/`, create a Python virtual environment and install dependencies with `python -m pip install -r requirements.txt`. Configure local settings using the example files as a guide. Use your own development PostgreSQL database with pgvector and a Redis instance. Run `alembic upgrade head` against the development database, then `python -m uvicorn app.main:app --reload`.
+- **Model access** — Keep local configuration outside Git. Confirm which provider and fallback mode are active before interpreting generated output.
+
+## Limitations
+
+The embedding implementation is a simulation. A similarity field in the vision path uses a fixed placeholder. Neither should be used as a quality metric. The watsonx integration can fall back to mock responses. A useful next evaluation would compare retrieval against a keyword baseline on labelled queries.
+
+See [retrieval logic](backend/app/services/rag_service.py) and [offline tests](backend/tests/test_retrieval.py).
